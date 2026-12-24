@@ -1,33 +1,25 @@
-<div align="center">
-
 # humanize
 
-**Numbers, sizes and times that people can read.**
+Format sizes, counts and times in English with [Blood](https://blood-lang.org/). You can also parse settings like `1.5 GiB`, `1h30m` and `10k`.
 
-[Get started](#get-started) · [Examples](#examples) · [Reference](#reference) · [Changelog](CHANGELOG.md)
+| Expression | Output |
+|---|---|
+| `humanize.bytes(999_950)` | `1 MB` |
+| `humanize.clock(std.time.seconds(7509))` | `2:05:09` |
+| `humanize.duration(std.time.seconds(7509))` | `2 hours, 5 minutes` |
 
-</div>
-
-> [!WARNING]
-> **Blood is early pre-alpha and will change a lot, with no backward compatibility before 1.0.**
-> This version is built and tested with Blood 0.0.19.
-
-humanize is a library for the [Blood](https://github.com/anomalyco/blood) programming language. It writes `1.5 GB`, `3 minutes ago` and `2 hours, 5 minutes`, and reads sizes, durations and short numbers back.
-
-- **Integer arithmetic.** Sizes, durations and counts avoid floating-point errors. Rounding promotes 999,950 bytes to `1 MB`.
-- **Strict.** `1,5 GB` is an error, not 15 GB, and errors say where the problem is.
-- **Self-contained.** It has no dependencies and needs no capabilities (`caps: []`). You pass in the current time.
+[Function reference](#reference) · [Parsing errors](#parsing-errors) · [Round trips](#reading-formatted-values-back)
 
 ## Get started
 
-Use Blood 0.0.19. From your app's package directory, install the tagged release and lock its contents.
+Run these commands in your app's directory with Blood 0.0.21. Blood is in pre-alpha and can break compatibility between releases.
 
 ```sh
-blood pkg add github:infinitytmbots/humanize.blood@v0.1.0 --name humanize
+blood pkg add github:infinitytmbots/humanize.blood@v0.1.1 --name humanize
 blood pkg lock
 ```
 
-In an app named `app`, put this in `main.blood`.
+The library has no dependencies and needs no capabilities. You supply the current time, so you can use a fixed timestamp in tests. For an app named `app`, put this in `main.blood`.
 
 ```rust
 namespace app
@@ -41,15 +33,13 @@ pub fn main() fails { std.sys.IoError } {
 }
 ```
 
-Run `blood run` to print `1.5 KB, saved 3 minutes ago`. On Linux x86-64, use `BLOOD_CPU=generic blood run` with Blood 0.0.19 to avoid a [linker issue](https://github.com/anomalyco/blood/issues/82).
-
-To test a source checkout directly, run `blood test` from the library directory. Use `BLOOD_CPU=generic blood test` on Linux x86-64. If you make this package a local workspace member, move the `toolchain` pin from `package.blood` to the root `workspace.blood`.
+Run `blood run` to print `1.5 KB, saved 3 minutes ago`.
 
 ## Examples
 
-### Format with options
+### Short durations and binary units
 
-Most `_with` functions take an options struct. Set only the fields you need. `plural_with` takes the singular and plural words directly.
+By default, a duration stops after two units. To show the remaining nine seconds, set `max_units` to 3.
 
 ```rust
 test "options" {
@@ -60,9 +50,9 @@ test "options" {
 }
 ```
 
-### Read a setting and report mistakes
+### Parsing errors
 
-Parsers report `Malformed { at }` with a zero-based byte offset, or `std.Overflow` when the value is too large.
+The comma in `1,5 GB` is an error at byte 1. Parsers report a zero-based byte offset in `Malformed { at }` and return `std.Overflow` when the value is too large.
 
 ```rust
 fn read_limit(text: str) -> str {
@@ -103,6 +93,8 @@ test "a decimal comma is refused" {
 | `plural_with(3, "child", "children")` | `3 children` |
 | `list(["Ada", "Bo", "Cam"])` | `Ada, Bo and Cam` |
 
+Most `_with` functions accept an options struct. Set only the fields you need. `plural_with` takes the singular and plural words directly.
+
 | Options | Fields and defaults |
 |---|---|
 | `ByteOptions` | `units: .Decimal`, `decimals: 1`, `keep_zeros: false`, `space: true` |
@@ -118,11 +110,10 @@ test "a decimal comma is refused" {
 - `relative` counts 30 days per month, capped at 11 months until the first 365-day year.
 - `decimals` goes up to 18, `digits` from 1 to 17, and `max_units` starts at 1. Other values trap, so check them first if they come from a user.
 - Names, units and list items are copied as they are. Escape them yourself for HTML or a terminal.
-- Output is English only.
 
 ### Reading formatted values back
 
-Keep the original value for storage. Rounded sizes and compact numbers can lose precision or exceed the parser's range. For example, the largest `u64` displays as `16 EiB` in binary units, one byte above the limit. Even with 18 places, 1,048,577 bytes in MiB parses back as 1,048,576 bytes.
+Keep the original value for storage. Sizes and counts use integer arithmetic, but rounding can still lose precision or exceed the parser's range. The largest `u64` displays as `16 EiB` in binary units, one byte above the limit. Even with 18 places, 1,048,577 bytes in MiB parses back as 1,048,576 bytes.
 
 For an exact round trip, use these settings.
 
@@ -132,7 +123,8 @@ For an exact round trip, use these settings.
 | Signed count | `comma(n)` or `compact_with` with `decimals: 18` in either style | `parse_compact` |
 | Duration | `duration_with` with `max_units: 7` and `smallest: .Nanosecond` | `parse_duration` |
 
-## Coming from another language
+<details>
+<summary>Go and Python equivalents</summary>
 
 | [go-humanize](https://github.com/dustin/go-humanize) | [Python humanize](https://github.com/python-humanize/humanize) | This library |
 |---|---|---|
@@ -146,10 +138,12 @@ For an exact round trip, use these settings.
 | | `naturalday` | `day` |
 | `SI` | `metric` | `metric` |
 
-Sizes use `KB` where both of those use `kB`, and zeros at the end are dropped: `1 MB`, not `1.0 MB`. Set `keep_zeros` to keep them.
+This package spells kilobytes `KB` and drops trailing zeros. Set `keep_zeros` for output like `1.0 MB`.
 
-## Issues and license
+</details>
 
-Bug reports and ideas are welcome in [issues](https://github.com/infinitytmbots/humanize.blood/issues). This is an independent project, not made by the Blood team.
+## From a checkout
 
-humanize is [MIT licensed](LICENSE).
+Run `blood test` in this directory. The [README tests](readme_tests.blood) check the examples and the [property tests](property_tests.blood) exercise round trips. If you add the source to a workspace, move the `toolchain` pin from `package.blood` to the root `workspace.blood`.
+
+[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/infinitytmbots/humanize.blood/issues) · [MIT license](LICENSE) · Independent of the Blood team.
