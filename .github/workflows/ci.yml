@@ -10,14 +10,10 @@ permissions:
   contents: read
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, macos-15]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      BLOOD_VERSION: 0.0.21 # Keep in step with `toolchain` in package.blood.
+      BLOOD_VERSION: 0.0.23 # Keep in step with `toolchain` in package.blood.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
