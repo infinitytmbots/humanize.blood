@@ -21,7 +21,7 @@ priv fn everyday_text() -> u64 {
 
 @budget(max_heap_allocs: 0)
 priv fn everyday_parsing() -> u64 fails { Malformed, std.Overflow } {
-    humanize.parse_bytes("1,234.5 MiB")? + humanize.parse_duration("2 hours, 5 minutes")?.ns.to_u64()
+    humanize.parse_bytes("1,234.5 MiB")? + humanize.parse_bytes("1.5 gigabytes")? + humanize.parse_duration("2 hours, 5 minutes")?.ns.to_u64()
         + humanize.parse_compact("3.4 million")?.to_u64()
 }
 
@@ -30,7 +30,7 @@ test "everyday results do not allocate" {
 }
 
 test "parsing does not allocate" {
-    assert everyday_parsing()? == 1_294_467_072 + 7_500_000_000_000 + 3_400_000
+    assert everyday_parsing()? == 1_294_467_072 + 1_500_000_000 + 7_500_000_000_000 + 3_400_000
 }
 
 @budget(max_heap_allocs: 0)

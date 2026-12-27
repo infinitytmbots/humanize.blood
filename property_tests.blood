@@ -87,12 +87,12 @@ test "any float can be written" (seed: u64, mut random: std.Tape) {
 
 /// Text made of the pieces the parsers care about, so generated input gets past the first byte.
 priv fn any_text(mut random: std.Tape) -> str {
-    let pieces: [str; 24] = [
+    let pieces: [str; 26] = [
         "0", "1", "9", "42", "000", "18446744073709551615", ".", ",", "-", "+", " ", "\n",
-        "K", "ib", "B", "E", "h", "m", "s", "ns", "days", "µs", "µ", "é",
+        "K", "ib", "B", "E", "h", "m", "s", "ns", "days", "µs", "µ", "é", "kilo", "bytes",
     ]
     let out = ""
-    for _ in 0..random.pick(9) { out.push(pieces[random.pick(24)]) }
+    for _ in 0..random.pick(9) { out.push(pieces[random.pick(26)]) }
     out
 }
 

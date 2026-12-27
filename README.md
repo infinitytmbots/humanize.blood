@@ -12,10 +12,10 @@ Format sizes, counts and times in English with [Blood](https://blood-lang.org/).
 
 ## Get started
 
-Run these commands in your app's directory with Blood 0.0.23. Blood is in pre-alpha and can break compatibility between releases.
+Run these commands in your app's directory with Blood 0.0.25. Blood is in pre-alpha and can break compatibility between releases.
 
 ```sh
-blood pkg add github:infinitytmbots/humanize.blood@v0.1.2 --name humanize
+blood pkg add github:infinitytmbots/humanize.blood@v0.1.3 --name humanize
 blood pkg lock
 ```
 
@@ -104,7 +104,7 @@ Most `_with` functions accept an options struct. Set only the fields you need. `
 | `MetricOptions` | `digits: 3`, `keep_zeros: false` |
 | `RelativeOptions` | `style: .Long` |
 
-- `KB` is 1,000 bytes and `KiB` is 1,024, both when writing and when reading.
+- `KB` is 1,000 bytes and `KiB` is 1,024, both when writing and when reading. `parse_bytes` also reads words such as `5 bytes` and `1.5 gigabytes`.
 - For sizes and compact numbers, `keep_zeros` pads scaled values such as `1.0 MB`. Counts below the first unit stay whole, as in `42 B` and `42`.
 - Durations truncate omitted units and stop at days. In `parse_duration`, `m` means minutes. Each part drops fractions of a nanosecond before addition, so `0.5ns 0.5ns` gives zero.
 - `relative` counts 30 days per month, capped at 11 months until the first 365-day year.
