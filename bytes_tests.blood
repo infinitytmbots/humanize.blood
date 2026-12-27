@@ -90,6 +90,33 @@ test "parse_bytes ignores case, outer spaces and a missing B" {
     assert parsed_bytes("  3 gb\n") == "3000000000"
 }
 
+test "parse_bytes reads units written as words" {
+    assert parsed_bytes("1 byte") == "1"
+    assert parsed_bytes("5 bytes") == "5"
+    assert parsed_bytes("1.5 kilobytes") == "1500"
+    assert parsed_bytes("1 megabyte") == "1000000"
+    assert parsed_bytes("1.5 gigabytes") == "1500000000"
+    assert parsed_bytes("2 terabytes") == "2000000000000"
+    assert parsed_bytes("2 petabytes") == "2000000000000000"
+    assert parsed_bytes("2 exabytes") == "2000000000000000000"
+    assert parsed_bytes("1.5 kibibytes") == "1536"
+    assert parsed_bytes("1 mebibyte") == "1048576"
+    assert parsed_bytes("1 gibibyte") == "1073741824"
+    assert parsed_bytes("1 tebibyte") == "1099511627776"
+    assert parsed_bytes("1 pebibyte") == "1125899906842624"
+    assert parsed_bytes("1 exbibyte") == "1152921504606846976"
+    assert parsed_bytes("5GigaBytes") == "5000000000"
+    assert parsed_bytes("16 exbibytes") == "overflow"
+}
+
+test "parse_bytes refuses words that are not units" {
+    assert parsed_bytes("5 s") == "malformed at 2"
+    assert parsed_bytes("5 kilo") == "malformed at 2"
+    assert parsed_bytes("5 bytess") == "malformed at 2"
+    assert parsed_bytes("5 kilobits") == "malformed at 2"
+    assert parsed_bytes("5 gigabytes 3") == "malformed at 12"
+}
+
 test "parse_bytes is exact past the precision of a float" {
     assert parsed_bytes("9007199254740993") == "9007199254740993"
     assert parsed_bytes("18446744073709551615 B") == "18446744073709551615"

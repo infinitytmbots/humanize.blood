@@ -25,6 +25,10 @@ pub struct ByteOptions {
 /// The first letters of the units above bytes, from smallest to largest.
 priv const BYTE_PREFIXES: [str; 6] = ["K", "M", "G", "T", "P", "E"]
 
+// The same units as words, in the same order.
+priv const DECIMAL_WORDS: [str; 6] = ["kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte", "exabyte"]
+priv const BINARY_WORDS: [str; 6] = ["kibibyte", "mebibyte", "gibibyte", "tebibyte", "pebibyte", "exbibyte"]
+
 /// `n` bytes in decimal units, to one decimal: `1536` is `1.5 KB`.
 pub fn bytes(n: u64) -> str { bytes_with(n, ByteOptions {}) }
 
@@ -49,7 +53,8 @@ pub fn bytes_with(n: u64, options: ByteOptions) -> str requires options.decimals
 }
 
 /// Reads a size such as `42`, `1.5 GB`, `1,024 KiB` or `10m`, in any case and with or without the
-/// final `B`. `KB` is 1,000 bytes and `KiB` is 1,024. Part of a byte is rounded down.
+/// final `B`. Units can also be words, such as `5 bytes` or `1.5 gigabytes`. `KB` is 1,000 bytes and
+/// `KiB` is 1,024. Part of a byte is rounded down.
 ///
 /// Fails `Malformed` at the first byte that doesn't fit, and `std.Overflow` when the size is over
 /// `std.u64.MAX`.
@@ -58,7 +63,7 @@ pub fn parse_bytes(s: str) -> u64 fails { Malformed, std.Overflow } {
     let quantity = scan_quantity(input, skip_spaces(input, 0))?
     let start = skip_spaces(input, quantity.end)
     let end = skip_letters(input, start)
-    let size = byte_unit(input[start..end]) ?? fail Malformed { at: start }
+    let size = byte_unit(s[start..end]) ?? fail Malformed { at: start }
     let rest = skip_spaces(input, end)
     if rest < input.len() { fail Malformed { at: rest } }
     times(quantity, input, size)?
@@ -71,21 +76,37 @@ priv fn unit_base(units: ByteUnits) -> u64 {
     }
 }
 
-/// The bytes in one of the unit `name`, such as `kb`, `K` or `KiB`.
-priv fn byte_unit(name: [u8]) -> Option<u64> {
+/// The bytes in one of the unit `name`, such as `kb`, `K`, `KiB` or `kilobytes`.
+priv fn byte_unit(name: str) -> Option<u64> {
     let len = name.len()
     if len == 0 { return .Some(1) }
-    let first = std.text.ascii_upper(name[0])
+    let first = std.text.ascii_upper(name.byte(0))
     if len == 1 && first == 'B' { return .Some(1) }
-    let binary = len > 1 && std.text.ascii_lower(name[1]) == 'i'
+    let binary = len > 1 && std.text.ascii_lower(name.byte(1)) == 'i'
     let stem: u64 = if binary { 2 } else { 1 }
-    let ends = len == stem || (len == stem + 1 && std.text.ascii_upper(name[stem]) == 'B')
-    if !ends { return .None }
+    let ends = len == stem || (len == stem + 1 && std.text.ascii_upper(name.byte(stem)) == 'B')
+    if !ends { return byte_word(name) }
     let base = unit_base(if binary { .Binary } else { .Decimal })
     let size: u64 = 1
     for i in 0..BYTE_PREFIXES.len() {
         size *= base
         if BYTE_PREFIXES[i].byte(0) == first { return .Some(size) }
+    }
+    .None
+}
+
+/// The bytes in one of the unit written as a word, such as `byte` or `Gigabytes`.
+priv fn byte_word(name: str) -> Option<u64> {
+    let last = name.len() - 1
+    let word = name[0..if std.text.ascii_lower(name.byte(last)) == 's' { last } else { name.len() }]
+    if std.text.eq_ignore_ascii_case(word, "byte") { return .Some(1) }
+    let decimal: u64 = 1
+    let binary: u64 = 1
+    for i in 0..DECIMAL_WORDS.len() {
+        decimal *= unit_base(.Decimal)
+        binary *= unit_base(.Binary)
+        if std.text.eq_ignore_ascii_case(word, DECIMAL_WORDS[i]) { return .Some(decimal) }
+        if std.text.eq_ignore_ascii_case(word, BINARY_WORDS[i]) { return .Some(binary) }
     }
     .None
 }

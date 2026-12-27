@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+Updated to Blood 0.0.25.
+
+`parse_bytes` also reads units written as words, such as `5 bytes`, `1.5 gigabytes` and `2 kibibytes`.
+
 ## 0.1.2
 
 Updated to Blood 0.0.23. The formatting and parsing code is unchanged.
