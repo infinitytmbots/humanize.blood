@@ -1,5 +1,7 @@
 # humanize
 
+[![BloodPkg](https://bloodpkg.org/badge/infinitytmbots/humanize.blood.svg)](https://bloodpkg.org/pkg/infinitytmbots/humanize.blood/)
+
 Format sizes, counts and times in English with [Blood](https://blood-lang.org/). You can also parse settings like `1.5 GiB`, `1h30m` and `10k`.
 
 | Expression | Output |
