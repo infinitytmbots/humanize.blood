@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+Updated to Blood 0.0.26. The formatting and parsing code is unchanged.
+
 ## 0.1.3
 
 Updated to Blood 0.0.25.
