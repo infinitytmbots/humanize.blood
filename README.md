@@ -12,10 +12,10 @@ Format sizes, counts and times in English with [Blood](https://blood-lang.org/).
 
 ## Get started
 
-Run these commands in your app's directory with Blood 0.0.25. Blood is in pre-alpha and can break compatibility between releases.
+Run these commands in your app's directory with Blood 0.0.28. Blood is in pre-alpha and can break compatibility between releases.
 
 ```sh
-blood pkg add github:infinitytmbots/humanize.blood@v0.1.3 --name humanize
+blood pkg add github:infinitytmbots/humanize.blood@v0.1.4 --name humanize
 blood pkg lock
 ```
 
@@ -146,4 +146,6 @@ This package spells kilobytes `KB` and drops trailing zeros. Set `keep_zeros` fo
 
 Run `blood test` in this directory. The [README tests](readme_tests.blood) check the examples and the [property tests](property_tests.blood) exercise round trips. If you add the source to a workspace, move the `toolchain` pin from `package.blood` to the root `workspace.blood`.
 
-[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/infinitytmbots/humanize.blood/issues) · [MIT license](LICENSE) · Independent of the Blood team.
+[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/infinitytmbots/humanize.blood/issues) · [Security](SECURITY.md) · [MIT license](LICENSE) · Independent of the Blood team.
+
+humanize.blood operates solely on a non-profit basis. The license lets you use it for anything, also commercially.
