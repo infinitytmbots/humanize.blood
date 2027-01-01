@@ -2,6 +2,6 @@
 Package {
     name: "humanize"
     version: "0.1.4"
-    toolchain: "0.0.28"
+    toolchain: "0.0.30"
     caps: []
 }
