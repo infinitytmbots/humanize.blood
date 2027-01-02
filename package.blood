@@ -1,7 +1,7 @@
 /// Numbers, byte sizes, durations and times as text people can read, and back again.
 Package {
     name: "humanize"
-    version: "0.1.4"
+    version: "0.1.5"
     toolchain: "0.0.30"
     caps: []
 }

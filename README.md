@@ -15,7 +15,7 @@ Format sizes, counts and times in English with [Blood](https://blood-lang.org/).
 Run these commands in your app's directory with Blood 0.0.30. Blood is in pre-alpha and can break compatibility between releases.
 
 ```sh
-blood pkg add github:infinitytmbots/humanize.blood@v0.1.4 --name humanize
+blood pkg add github:infinitytmbots/humanize.blood@v0.1.5 --name humanize
 blood pkg lock
 ```
 
