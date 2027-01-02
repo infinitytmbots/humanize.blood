@@ -3,6 +3,7 @@
 #   versions  Sets pin and newest for a new update, or retry for a pull request still missing its CI run.
 #   change    Changes the files, with PIN and NEWEST from the first step, and writes the changes to a patch.
 #   check     Runs `blood check` everywhere.
+#   release   Adds a new version to the patch, if nothing but the number of Blood has changed. Runs after `check` worked.
 #   propose   Opens a pull request with that patch, and starts the tests on it. TESTS says whether `check` worked:
 #             success or failure. It runs in a job of its own, which never runs Blood or the code of a package.
 #   retry     Rechecks an open update and starts CI if its dispatch was missed.
@@ -89,6 +90,38 @@ change() {
     git diff --binary --no-renames > "$patch"
 }
 
+# The version of this package, from a manifest on stdin. Empty without one.
+package_version() { sed -nE "s/^ *version: \"($number)\".*/\1/p"; }
+
+release() {
+    local version next file
+    version=$(package_version < "$manifest")
+    if [[ ! "$version" =~ ^$number$ ]] || ! grep -q '^## ' CHANGELOG.md; then
+        echo "There isn't one version and a changelog to add to. The release is for a person."
+        return
+    fi
+    next="${version%.*}.$((${version##*.} + 1))"
+    if grep -Fxq "## $next" CHANGELOG.md; then
+        echo "CHANGELOG.md has $next already. The release is for a person."
+        return
+    fi
+    export PIN NEWEST
+    while read -r file; do
+        if ! git show "HEAD:$file" | perl -pe 's/(?<![\d.])\Q$ENV{PIN}\E(?!\d)/$ENV{NEWEST}/g' | cmp -s - "$file"; then
+            echo "More than the number of Blood has changed in $file. The release is for a person."
+            return
+        fi
+    done < <(git diff --name-only --no-renames)
+    export VERSION="$version" NEXT="$next"
+    perl -pi -e 's/^( *version: ")\Q$ENV{VERSION}\E"/$1$ENV{NEXT}"/' "$manifest"
+    for file in $MENTIONS; do
+        perl -pi -e 's/\@v\Q$ENV{VERSION}\E(?![\d.]*\d)/\@v$ENV{NEXT}/g' "$file"
+    done
+    perl -0pi -e 's/^(?=## )/## $ENV{NEXT}\n\nFor Blood $ENV{NEWEST}. Nothing in the library changed.\n\n/m' CHANGELOG.md
+    echo "Added version $next."
+    git diff --binary --no-renames > "$patch"
+}
+
 check() {
     : > "$errors"
     result=0
@@ -111,6 +144,8 @@ propose() {
         echo "::error::The patch changes files in .github."
         exit 1
     fi
+    released=$(package_version < "$manifest")
+    if [[ "$released" == "$(git show "HEAD:$manifest" | package_version)" ]]; then released=; fi
     git config user.name "github-actions[bot]"
     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
     git switch -qc "$branch"
@@ -142,7 +177,11 @@ propose() {
             quote "$notes"
             printf '\n</details>\n'
         fi
-        printf '\nBefore a release, read the release notes, change the version and add it to `CHANGELOG.md`.\n'
+        if [[ -n "$released" ]]; then
+            printf '\nMerging this releases %s, once the tests pass on main. Read the release notes of Blood first, and add to `CHANGELOG.md` what users should know.\n' "$released"
+        else
+            printf '\nBefore a release, read the release notes, change the version and add it to `CHANGELOG.md`.\n'
+        fi
     } > "$body"
     if ! url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "$title" --body-file "$body"); then
         echo "::error::Can't open the pull request for the branch $branch. Is \"Allow GitHub Actions to create and approve pull requests\" on, under Settings, Actions, General?"
@@ -174,6 +213,6 @@ dispatch() {
 }
 
 case "${1:-}" in
-    versions | change | check | propose | retry) "$1" ;;
-    *) echo "usage: $0 versions|change|check|propose|retry" >&2; exit 2 ;;
+    versions | change | check | release | propose | retry) "$1" ;;
+    *) echo "usage: $0 versions|change|check|release|propose|retry" >&2; exit 2 ;;
 esac

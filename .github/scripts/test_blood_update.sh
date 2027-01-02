@@ -79,4 +79,37 @@ bash "$script" retry
 : > "$GITHUB_OUTPUT"
 RUNS=1 bash "$script" versions
 [[ ! -s "$GITHUB_OUTPUT" ]] || fail "scheduled another retry after CI ran"
+
+# An update of nothing but the number gets a new version, and its pull request says so.
+git init -q -b main ../package
+cd ../package
+printf 'Package {\n    version: "0.1.9"\n    toolchain: "0.0.9"\n}\n' > package.blood
+printf 'With Blood 0.0.9: add owner/test@v0.1.9\n' > README.md
+printf '# Changelog\n\n## 0.1.9\n\nFor Blood 0.0.9.\n' > CHANGELOG.md
+echo 'code' > lib.blood
+git add .
+git -c user.name=Test -c user.email=test@example.invalid commit -qm initial
+git clone -q --bare . ../package.git
+git remote add origin ../package.git
+update() { git checkout -q . && perl -pi -e 's/0\.0\.9/0.0.10/' package.blood README.md && git diff > ../update/changes.patch; }
+unchanged() { [[ "$(cat ../update/changes.patch)" == "$(git diff)" ]] && grep -q '"0.1.9"' package.blood && ! grep -Fq 0.1.10 CHANGELOG.md; }
+export MENTIONS=README.md
+update
+echo 'rewritten' > lib.blood
+git diff > ../update/changes.patch
+bash "$script" release
+unchanged || fail "released changed code"
+update
+echo '// Rewritten' >> package.blood
+git diff > ../update/changes.patch
+bash "$script" release
+unchanged || fail "released a rewritten manifest"
+update
+bash "$script" release
+git checkout -q .
+(bash "$script" propose) >../package.log 2>&1 || fail "couldn't propose a release: $(cat ../package.log)"
+[[ "$(cat package.blood)" == $'Package {\n    version: "0.1.10"\n    toolchain: "0.0.10"\n}' ]] || fail "wrong version"
+[[ "$(cat README.md)" == 'With Blood 0.0.10: add owner/test@v0.1.10' ]] || fail "wrong version in the README"
+[[ "$(cat CHANGELOG.md)" == $'# Changelog\n\n## 0.1.10\n\nFor Blood 0.0.10. Nothing in the library changed.\n\n## 0.1.9\n\nFor Blood 0.0.9.' ]] || fail "wrong changelog"
+grep -Fq 'Merging this releases 0.1.10' ../body.md || fail "the pull request doesn't mention the release"
 echo "Blood updater tests passed."

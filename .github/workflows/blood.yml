@@ -1,5 +1,6 @@
 # Looks for new releases of Blood. When there is one, this moves the repository to it and opens a pull request, which
-# also says if `blood check` refuses the code.
+# also says if `blood check` refuses the code. If only the number of Blood had to change, the pull request adds a new
+# version of this package too, and merging it makes the release.
 #
 # It needs "Allow GitHub Actions to create and approve pull requests", in the repository's settings under
 # Actions, General.
@@ -59,6 +60,12 @@ jobs:
         if: steps.versions.outputs.newest != ''
         continue-on-error: true # The pull request then says so.
         run: bash .github/scripts/blood_update.sh check
+      - name: Add a new version
+        if: steps.versions.outputs.newest != '' && steps.check.outcome == 'success'
+        env:
+          PIN: ${{ steps.versions.outputs.pin }}
+          NEWEST: ${{ steps.versions.outputs.newest }}
+        run: bash .github/scripts/blood_update.sh release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.versions.outputs.newest != ''
         with:
